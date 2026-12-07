@@ -95,7 +95,7 @@ pt-sap/
     index.html
     app.js
     styles.css
-    DESIGN.md        # shadcn 风格设计规范
+    DESIGN.md        # 牌桌风格设计规范（深色桌面 + 浅色实体牌）
 ```
 
 ## 4. 数据管线

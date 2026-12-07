@@ -551,7 +551,17 @@ async function loadStaticAssets(
     ["/", "index.html", "text/html; charset=utf-8"],
     ["/index.html", "index.html", "text/html; charset=utf-8"],
     ["/app.js", "app.js", "text/javascript; charset=utf-8"],
-    ["/styles.css", "styles.css", "text/css; charset=utf-8"]
+    ["/styles.css", "styles.css", "text/css; charset=utf-8"],
+    [
+      "/fonts/inter-latin-wght-normal.woff2",
+      "fonts/inter-latin-wght-normal.woff2",
+      "font/woff2"
+    ],
+    [
+      "/fonts/jetbrains-mono-latin-wght-normal.woff2",
+      "fonts/jetbrains-mono-latin-wght-normal.woff2",
+      "font/woff2"
+    ]
   ];
   const assets = new Map<string, StaticAsset>();
   for (const [route, file, contentType] of files) {

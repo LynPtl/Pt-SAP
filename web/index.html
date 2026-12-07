@@ -8,6 +8,20 @@
       content="pt-sap 私有 SAP 自动战斗游戏"
     />
     <title>pt-sap · SAP 自动战斗</title>
+    <link
+      rel="preload"
+      href="/fonts/inter-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/jetbrains-mono-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/styles.css" />
     <script src="/app.js" defer></script>
   </head>
@@ -45,6 +59,7 @@
       </div>
 
       <div class="game-layout">
+      <div class="game-main">
         <section class="panel team-panel" aria-labelledby="team-title">
           <div class="panel-heading">
             <div>
@@ -62,6 +77,20 @@
             aria-live="polite"
           ></div>
         </section>
+
+        <section class="panel log-panel" aria-labelledby="log-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">对局记录</p>
+              <h2 id="log-title">最近日志</h2>
+            </div>
+            <button id="show-battle" class="button ghost" type="button">
+              查看完整战报
+            </button>
+          </div>
+          <ol id="recent-log" class="log-list"></ol>
+        </section>
+      </div>
 
         <section class="panel shop-panel" aria-labelledby="shop-title">
           <div class="panel-heading">
@@ -131,19 +160,6 @@
           </div>
         </section>
       </div>
-
-      <section class="panel log-panel" aria-labelledby="log-title">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">对局记录</p>
-            <h2 id="log-title">最近日志</h2>
-          </div>
-          <button id="show-battle" class="button ghost" type="button">
-            查看完整战报
-          </button>
-        </div>
-        <ol id="recent-log" class="log-list"></ol>
-      </section>
     </main>
 
     <dialog id="new-run-dialog" class="dialog">
@@ -213,13 +229,14 @@
             <defs>
               <marker
                 id="battle-arrow"
-                markerWidth="8"
-                markerHeight="8"
-                refX="7"
-                refY="4"
+                markerUnits="userSpaceOnUse"
+                markerWidth="10"
+                markerHeight="10"
+                refX="9"
+                refY="5"
                 orient="auto"
               >
-                <path d="M0,0 L8,4 L0,8 Z" class="arrow-head"></path>
+                <path d="M0,0 L10,5 L0,10 Z" class="arrow-head"></path>
               </marker>
             </defs>
             <line

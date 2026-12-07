@@ -92,6 +92,102 @@ function el(tag, className, text) {
   return node;
 }
 
+// 内联 SVG 图标：矢量、随 currentColor 变色，纯装饰（aria-hidden），文字标签始终保留。
+const ICONS = {
+  attack:
+    '<g transform="rotate(45 12 12)"><rect x="10.6" y="2.5" width="2.8" height="12" rx="1.2"/><rect x="7.4" y="14" width="9.2" height="2.4" rx="1.2"/><rect x="10.8" y="16" width="2.4" height="5.2" rx="1.2"/></g>',
+  health:
+    '<path d="M12 20.5 4.9 13.2A4.6 4.6 0 0 1 12 7.4a4.6 4.6 0 0 1 7.1 5.8z"/>',
+  coin: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.1l3.2 4.9-3.2 4.9-3.2-4.9z" fill="rgba(0,0,0,.4)"/>',
+  gem: '<path d="M12 2.6l6.4 5.6L12 21.4 5.6 8.2z"/>',
+  star: '<path d="M12 3l2.23 5.93 6.33.29-4.95 3.95 1.68 6.11L12 15.8l-5.29 3.48 1.68-6.11L3.44 9.22l6.33-.29z"/>',
+  trophy:
+    '<path d="M7 3.5h10v5a5 5 0 0 1-10 0z"/><path d="M11 12.5h2v3.5h-2z"/><path d="M8 17h8v2.6H8z"/><path d="M4 5h2.2v2.6A2.6 2.6 0 0 1 4 5zM18 5h-2.2v2.6A2.6 2.6 0 0 0 18 5z"/>',
+  clock:
+    '<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.6V12l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  layers:
+    '<path d="M12 3.5l8 4-8 4-8-4z"/><path d="M4 12.2l8 4 8-4M4 16.2l8 4 8-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3.6"/><circle cx="8.6" cy="8.6" r="1.5" fill="rgba(255,255,255,.9)"/><circle cx="15.4" cy="15.4" r="1.5" fill="rgba(255,255,255,.9)"/><circle cx="12" cy="12" r="1.5" fill="rgba(255,255,255,.9)"/>',
+  sparkle: '<path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/>',
+  left: '<path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  right: '<path d="M9.5 5.5L16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  flag: '<path d="M6 3v18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4.2h11.5l-2.6 4 2.6 4H6z"/>',
+  plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  replay:
+    '<path d="M19 12a7 7 0 1 1-2.05-4.95" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+
+function icon(name, className = "icon") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", className);
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.innerHTML = ICONS[name] ?? "";
+  return svg;
+}
+
+function tierPill(tier) {
+  const pill = el("span", `pill tier ${tierClass(tier)}`);
+  pill.append(
+    icon("gem", "icon pill-icon"),
+    document.createTextNode(`${tier} 阶`)
+  );
+  return pill;
+}
+
+function priceChip(cost) {
+  const chip = el("span", "price");
+  chip.append(
+    icon("coin", "icon coin-icon"),
+    document.createTextNode(`${cost} 金`)
+  );
+  return chip;
+}
+
+function statusPill(className, label, iconName) {
+  const pill = el("span", `pill ${className}`.trim());
+  pill.append(
+    icon(iconName, "icon pill-icon"),
+    document.createTextNode(label)
+  );
+  return pill;
+}
+
+function tierClass(tier) {
+  const level = Math.min(6, Math.max(1, Number(tier) || 1));
+  return `tier-${level}`;
+}
+
+function statBlock(kind, label, value, bonus = 0) {
+  const block = el("div", `stat-block ${kind}`);
+  const head = el("span", "stat-label");
+  head.append(icon(kind, "icon stat-icon"), document.createTextNode(label));
+  block.append(head, el("strong", `stat-value ${kind}`, String(value)));
+  if (bonus) {
+    const chip = el("span", "stat-bonus", `+${bonus}`);
+    chip.title = `本场加成 +${bonus} ${label}`;
+    block.append(chip);
+  }
+  return block;
+}
+
+function statPair(
+  attack,
+  health,
+  bonusAttack = 0,
+  bonusHealth = 0,
+  compact = false
+) {
+  const pair = el("div", compact ? "stat-pair compact" : "stat-pair");
+  pair.append(
+    statBlock("attack", "攻击", attack, bonusAttack),
+    statBlock("health", "生命", health, bonusHealth)
+  );
+  return pair;
+}
+
 function perkGlossary() {
   return game?.state.perkGlossary ?? [];
 }
@@ -280,8 +376,12 @@ function renderAbilityText(text, tagName = "p", className = "ability") {
 }
 
 function button(label, className, onClick, options = {}) {
-  const node = el("button", className, label);
+  const node = el("button", className, options.icon ? undefined : label);
   node.type = "button";
+  if (options.icon) {
+    node.append(icon(options.icon), document.createTextNode(label));
+  }
+  if (options.ariaLabel) node.setAttribute("aria-label", options.ariaLabel);
   if (options.disabled) node.disabled = true;
   if (options.title) node.title = options.title;
   if (onClick) {
@@ -295,6 +395,8 @@ function button(label, className, onClick, options = {}) {
 
 function showNotice(message, type = "") {
   refs.notice.textContent = message;
+  refs.notice.className = "notice";
+  void refs.notice.offsetWidth;
   refs.notice.className = `notice ${type}`.trim();
 }
 
@@ -355,7 +457,9 @@ function showGameOver(state = game?.state) {
     won ? "ok" : "error"
   );
   if (!refs.gameOverDialog.open) refs.gameOverDialog.showModal();
-  refs.gameOverNew.focus();
+  // 窄屏下结算内容比弹窗高：focus() 默认会把「再来一局」滚进视口，标题就被推到上方看不见。
+  refs.gameOverNew.focus({ preventScroll: true });
+  refs.gameOverDialog.scrollTop = 0;
 }
 
 function scheduleGameOver(delay = 900) {
@@ -389,7 +493,7 @@ async function loadGame() {
     pendingPurchase = null;
     pendingMergeSource = null;
     render();
-    showNotice("点击商店购买，点击队伍宠物选择食物目标。", "ok");
+    showNotice("点击商店购买，点击队伍宠物选择食物目标。");
     if (game.state.phase === "gameOver") scheduleGameOver(350);
   } catch (error) {
     showNotice(error instanceof Error ? error.message : String(error), "error");
@@ -587,31 +691,58 @@ function renderPackSelection() {
 
 function renderStats() {
   refs.stats.replaceChildren();
-  const stats = [
-    ["回合", game.state.turn],
-    ["胜场", `${game.state.wins}/10`],
-    ["生命", `${game.state.lives}/5`],
-    ["商店", `${game.state.shopTier} 档`]
+  const chips = [
+    { label: "回合", value: String(game.state.turn), icon: "clock" },
+    {
+      label: "胜场",
+      value: `${game.state.wins}/10`,
+      kind: "wins",
+      icon: "trophy",
+      pips: [game.state.wins, 10]
+    },
+    {
+      label: "生命",
+      value: `${game.state.lives}/5`,
+      kind: "lives",
+      icon: "health",
+      pips: [game.state.lives, 5]
+    },
+    { label: "商店", value: `${game.state.shopTier} 档`, icon: "layers" }
   ];
   if (game.state.lastBattleOutcome) {
-    stats.push([
-      "上场",
-      game.state.lastBattleOutcome === "win"
-        ? "胜利"
-        : game.state.lastBattleOutcome === "loss"
-          ? "失败"
-          : "平局"
-    ]);
-  }
-  for (const [label, value] of stats) {
-    const card = el("div", "stat");
-    card.append(el("b", "", String(value)), el("span", "", label));
-    refs.stats.append(card);
+    chips.push({
+      label: "上场",
+      value: outcomeLabel(game.state.lastBattleOutcome),
+      kind: `outcome ${game.state.lastBattleOutcome}`,
+      icon: "star"
+    });
   }
   if (game.state.phase === "gameOver") {
-    const card = el("div", "stat");
-    card.append(el("b", "", game.state.wins >= 10 ? "胜利" : "结束"));
-    card.append(el("span", "", "GAME OVER"));
+    chips.push({
+      label: "GAME OVER",
+      value: game.state.wins >= 10 ? "胜利" : "结束",
+      kind: "over",
+      icon: "flag"
+    });
+  }
+  for (const chip of chips) {
+    const card = el("div", `stat ${chip.kind ?? ""}`.trim());
+    const body = el("div", "stat-body");
+    body.append(el("b", "", chip.value), el("span", "", chip.label));
+    if (chip.pips) {
+      const pips = el("div", "pips");
+      pips.setAttribute("aria-hidden", "true");
+      for (let index = 0; index < chip.pips[1]; index++) {
+        const on = index < chip.pips[0];
+        pips.append(
+          chip.kind === "lives"
+            ? icon("health", `icon pip${on ? " on" : ""}`)
+            : el("i", on ? "pip on" : "pip")
+        );
+      }
+      body.append(pips);
+    }
+    card.append(icon(chip.icon, "icon stat-icon"), body);
     refs.stats.append(card);
   }
 }
@@ -694,6 +825,7 @@ function renderPetCard(pet) {
     "article",
     [
       "pet-card",
+      tierClass(pet.tier),
       selectedUid === pet.uid ? "selected" : "",
       validMergeTarget ? "merge-target" : ""
     ]
@@ -703,6 +835,7 @@ function renderPetCard(pet) {
   card.dataset.uid = pet.uid;
   card.tabIndex = 0;
   card.setAttribute("role", "button");
+  card.setAttribute("aria-pressed", String(selectedUid === pet.uid));
   card.setAttribute("aria-label", `选择 ${pet.nameZh}`);
   card.addEventListener("click", () => handleTeamClick(pet));
   card.addEventListener("keydown", (event) => {
@@ -712,23 +845,21 @@ function renderPetCard(pet) {
     }
   });
 
-  card.append(el("span", "slot-badge", `${pet.index}`));
+  const head = el("header", "card-head");
+  head.append(el("span", "slot-badge", `${pet.index}`));
   const heading = el("div", "pet-heading");
-  heading.append(el("h3", "pet-title", pet.nameZh));
-  heading.append(el("span", "pet-name-en", pet.name));
-  card.append(heading);
+  heading.append(
+    el("h3", "pet-title", pet.nameZh),
+    el("span", "pet-name-en", pet.name)
+  );
+  head.append(heading);
+  card.append(head);
 
   const meta = el("div", "pet-meta");
-  meta.append(el("span", "pill", `${pet.tier} 阶`));
   meta.append(
-    el(
-      "span",
-      "pill",
-      pet.levelXpRequired
-        ? `Lv.${pet.level} · 本级 ${pet.levelXp}/${pet.levelXpRequired}`
-        : "Lv.3 · 已满级"
-    )
+    tierPill(pet.tier)
   );
+  if (!pet.levelXpRequired) meta.append(el("span", "pill", "Lv.3 · 已满级"));
   for (const perk of pet.perks) {
     const term = perkTerm(perk, "pill perk");
     if (term) meta.append(term);
@@ -742,50 +873,50 @@ function renderPetCard(pet) {
     meta.append(el("span", "pill copy", `复制：${pet.copiedAbilityName}`));
   }
   card.append(meta);
-  if (pet.levelXpRequired) {
-    card.append(renderXpProgress(pet));
-  }
 
-  const statLine = el("div", "stat-line");
-  statLine.append(
-    el("strong", "attack", String(pet.attack)),
-    el("span", "", "攻击"),
-    el("strong", "health", String(pet.health)),
-    el("span", "", "生命")
+  card.append(
+    statPair(
+      pet.attack,
+      pet.health,
+      pet.battleAttackBonus,
+      pet.battleHealthBonus
+    )
   );
-  card.append(statLine);
-  if (pet.battleAttackBonus || pet.battleHealthBonus) {
-    card.append(
-      el(
-        "div",
-        "battle-bonus",
-        `本场加成：+${pet.battleAttackBonus}/+${pet.battleHealthBonus}`
-      )
-    );
-  }
-
+  if (pet.levelXpRequired) card.append(renderXpProgress(pet));
   card.append(renderAbilityText(pet.ability));
 
   const actions = el("div", "card-actions");
   actions.append(
     button(
-      "←",
-      "mini-button",
+      "",
+      "mini-button icon-only",
       () => performAction({ type: "move", uid: pet.uid, targetSlot: pet.index - 1 }),
-      { disabled: pet.index <= 1, title: "向前移动" }
+      {
+        disabled: pet.index <= 1,
+        title: "向前移动",
+        ariaLabel: "向前移动",
+        icon: "left"
+      }
     ),
     button(
-      "→",
-      "mini-button",
+      "",
+      "mini-button icon-only",
       () => performAction({ type: "move", uid: pet.uid, targetSlot: pet.index + 1 }),
       {
         disabled: pet.index >= game.state.teamSize,
-        title: "向后移动"
+        title: "向后移动",
+        ariaLabel: "向后移动",
+        icon: "right"
       }
-    ),
-    button("合并", "mini-button", () => beginMerge(pet), {
-      disabled: game.state.teamSize < 2
-    }),
+    )
+  );
+  const hasMergePartner = game.state.team.some(
+    (entry) => entry.uid !== pet.uid && entry.templateId === pet.templateId
+  );
+  if (hasMergePartner) {
+    actions.append(button("合并", "mini-button", () => beginMerge(pet)));
+  }
+  actions.append(
     button(
       `出售 +${pet.sellValue}`,
       "mini-button danger",
@@ -797,14 +928,8 @@ function renderPetCard(pet) {
 }
 
 function renderXpProgress(pet) {
-  const wrap = el("div", "xp-progress");
   const required = pet.levelXpRequired;
-  const remaining = Math.max(0, required - pet.levelXp);
-  const label = el("div", "xp-progress-label");
-  label.append(
-    el("span", "", `升级进度 ${pet.levelXp}/${required}`),
-    el("span", "", `还需 ${remaining} XP`)
-  );
+  const row = el("div", "xp-row");
   const track = el("div", "xp-track");
   track.setAttribute("role", "progressbar");
   track.setAttribute("aria-label", `${pet.nameZh} 升级进度`);
@@ -814,31 +939,35 @@ function renderXpProgress(pet) {
   const fill = el("span", "xp-fill");
   fill.style.width = `${Math.min(100, (pet.levelXp / required) * 100)}%`;
   track.append(fill);
-  wrap.append(label, track);
-  return wrap;
+  row.append(
+    el("span", "xp-level", `Lv.${pet.level}`),
+    track,
+    el("span", "xp-count", `${pet.levelXp}/${required}`)
+  );
+  return row;
 }
 
 function renderFinalPetCard(pet) {
-  const card = el("article", "pet-card final-pet-card");
+  const card = el(
+    "article",
+    `pet-card final-pet-card ${tierClass(pet.tier)}`
+  );
   card.setAttribute("aria-label", `最终阵容第 ${pet.index} 格 ${pet.nameZh}`);
-  card.append(el("span", "slot-badge", `${pet.index}`));
-
+  const head = el("header", "card-head");
+  head.append(el("span", "slot-badge", `${pet.index}`));
   const heading = el("div", "pet-heading");
-  heading.append(el("h3", "pet-title", pet.nameZh));
-  heading.append(el("span", "pet-name-en", pet.name));
-  card.append(heading);
+  heading.append(
+    el("h3", "pet-title", pet.nameZh),
+    el("span", "pet-name-en", pet.name)
+  );
+  head.append(heading);
+  card.append(head);
 
   const meta = el("div", "pet-meta");
-  meta.append(el("span", "pill", `${pet.tier} 阶`));
   meta.append(
-    el(
-      "span",
-      "pill",
-      pet.nextLevelXp
-        ? `Lv.${pet.level} · 本级 ${pet.levelXp}/${pet.levelXpRequired}`
-        : "Lv.3 · 已满级"
-    )
+    tierPill(pet.tier)
   );
+  if (!pet.levelXpRequired) meta.append(el("span", "pill", "Lv.3 · 已满级"));
   for (const perk of pet.perks) {
     const term = perkTerm(perk, "pill perk");
     if (term) meta.append(term);
@@ -848,32 +977,17 @@ function renderFinalPetCard(pet) {
   }
   card.append(meta);
 
-  if (pet.levelXpRequired) card.append(renderXpProgress(pet));
-
-  const stats = el("div", "stat-line");
-  stats.append(
-    el("strong", "attack", String(pet.attack)),
-    el("span", "", "攻击"),
-    el("strong", "health", String(pet.health)),
-    el("span", "", "生命")
-  );
-  card.append(stats);
-
-  if (pet.battleAttackBonus || pet.battleHealthBonus) {
-    card.append(
-      el(
-        "div",
-        "battle-bonus",
-        `本场加成：+${pet.battleAttackBonus}/+${pet.battleHealthBonus}`
-      )
-    );
-  }
   card.append(
-    renderAbilityText(
-      pet.ability,
-      "p",
-      "ability final-pet-ability"
+    statPair(
+      pet.attack,
+      pet.health,
+      pet.battleAttackBonus,
+      pet.battleHealthBonus
     )
+  );
+  if (pet.levelXpRequired) card.append(renderXpProgress(pet));
+  card.append(
+    renderAbilityText(pet.ability, "p", "ability final-pet-ability")
   );
   const footer = el("div", "final-pet-footer");
   footer.append(el("span", "pill", `出售 +${pet.sellValue} 金`));
@@ -981,27 +1095,25 @@ function renderEmptyShopCard(label) {
 }
 
 function renderPetOffer(offer) {
-  const card = el("article", "shop-card");
+  const card = el(
+    "article",
+    `shop-card ${tierClass(offer.tier)}${offer.frozen ? " frozen" : ""}`
+  );
   const header = el("div", "shop-card-header");
   const title = el("div");
   title.append(el("h4", "", offer.nameZh));
   title.append(el("span", "pet-name-en", offer.name));
-  header.append(title, el("span", "price", `${offer.cost} 金`));
+  header.append(title, priceChip(offer.cost));
   card.append(header);
 
   const meta = el("div", "pet-meta");
-  meta.append(el("span", "pill", `${offer.tier} 阶`));
-  if (offer.frozen) meta.append(el("span", "pill", "已冻结"));
+  meta.append(
+    tierPill(offer.tier)
+  );
+  if (offer.frozen) meta.append(statusPill("frozen", "已冻结", "snow"));
   card.append(meta);
 
-  const statLine = el("div", "stat-line");
-  statLine.append(
-    el("strong", "attack", String(offer.attack)),
-    el("span", "", "攻击"),
-    el("strong", "health", String(offer.health)),
-    el("span", "", "生命")
-  );
-  card.append(statLine);
+  card.append(statPair(offer.attack, offer.health, 0, 0, true));
   card.append(renderAbilityText(offer.ability));
 
   const actions = el("div", "card-actions");
@@ -1059,17 +1171,26 @@ function buyPetOffer(offer) {
 }
 
 function renderFoodOffer(offer) {
-  const card = el("article", "shop-card food");
+  const card = el(
+    "article",
+    `shop-card food${
+      offer.tier !== null ? ` ${tierClass(offer.tier)}` : ""
+    }${offer.frozen ? " frozen" : ""}`
+  );
   const header = el("div", "shop-card-header");
   const title = el("div");
   title.append(el("h4", "", offer.nameZh));
   title.append(el("span", "pet-name-en", offer.name));
-  header.append(title, el("span", "price", `${offer.cost} 金`));
+  header.append(title, priceChip(offer.cost));
   card.append(header);
   const meta = el("div", "pet-meta");
-  if (offer.tier !== null) meta.append(el("span", "pill", `${offer.tier} 阶`));
-  if (offer.generated) meta.append(el("span", "pill", "生成食物"));
-  if (offer.frozen) meta.append(el("span", "pill", "已冻结"));
+  if (offer.tier !== null) {
+    meta.append(
+      tierPill(offer.tier)
+    );
+  }
+  if (offer.generated) meta.append(statusPill("", "生成食物", "sparkle"));
+  if (offer.frozen) meta.append(statusPill("frozen", "已冻结", "snow"));
   meta.append(
     el(
       "span",
@@ -1142,24 +1263,19 @@ function renderRewards() {
     wrapper.append(groupHeader);
     const pair = el("div", "reward-pair");
     for (const offer of group.offers) {
-      const card = el("article", "shop-card");
+      const card = el("article", `shop-card ${tierClass(offer.tier)}`);
       const header = el("div", "shop-card-header");
       const title = el("div");
       title.append(el("h4", "", offer.nameZh));
       title.append(el("span", "pet-name-en", offer.name));
-      header.append(title, el("span", "price", `${offer.cost} 金`));
+      header.append(title, priceChip(offer.cost));
       card.append(header);
       const meta = el("div", "pet-meta");
-      meta.append(el("span", "pill", `${offer.tier} 阶`));
-      card.append(meta);
-      const statLine = el("div", "stat-line");
-      statLine.append(
-        el("strong", "attack", String(offer.attack)),
-        el("span", "", "攻击"),
-        el("strong", "health", String(offer.health)),
-        el("span", "", "生命")
+      meta.append(
+        tierPill(offer.tier)
       );
-      card.append(statLine);
+      card.append(meta);
+      card.append(statPair(offer.attack, offer.health, 0, 0, true));
       card.append(renderAbilityText(offer.ability));
       const actions = el("div", "card-actions");
       const cannotFit =
@@ -1239,24 +1355,21 @@ function outcomeLabel(outcome) {
 }
 
 function createBattlePetCard(pet, side, position = null) {
-  const card = el("article", "battle-pet");
+  const card = el("article", `battle-pet ${tierClass(pet.tier)}`);
   card.dataset.uid = pet.uid;
   card.dataset.nameZh = pet.nameZh;
   if (position !== null) card.dataset.position = String(position);
-  const slot = position !== null
-    ? el("span", "battle-slot", String(position))
-    : null;
-  const title = el("h4", "", pet.nameZh);
-  const english = el("span", "battle-pet-en", pet.name);
+  const head = el("header", "battle-pet-head");
+  if (position !== null) {
+    head.append(el("span", "battle-slot", String(position)));
+  }
+  head.append(el("h4", "", pet.nameZh));
   const meta = el(
     "span",
     "battle-pet-en",
-    `${pet.tier} 阶 · Lv.${pet.level}`
+    `${pet.name} · ${pet.tier} 阶 · Lv.${pet.level}`
   );
-  const stats = el("div", "battle-pet-stats");
-  const attack = el("span", "attack", String(pet.attack));
-  const health = el("span", "health", String(pet.health));
-  stats.append(attack, el("span", "", "/"), health);
+  const stats = statPair(pet.attack, pet.health, 0, 0, true);
   const ability = renderAbilityText(
     pet.ability || "无技能",
     "div",
@@ -1273,8 +1386,7 @@ function createBattlePetCard(pet, side, position = null) {
     weak.title = "Weak：每次受到伤害时额外承受 3 点伤害。";
     perks.append(weak);
   }
-  if (slot) card.append(slot);
-  card.append(title, english, meta, stats, ability, perks);
+  card.append(head, meta, stats, ability, perks);
   card.dataset.side = side;
   battleCards.set(pet.uid, card);
   battleStats.set(pet.uid, {
@@ -1381,16 +1493,20 @@ function updateBattleCard(uid) {
   const values = battleStats.get(uid);
   const card = battleCards.get(uid);
   if (!values || !card) return;
-  card.querySelector(".attack").textContent = String(values.attack);
-  card.querySelector(".health").textContent = String(Math.max(0, values.health));
+  card.querySelector(".stat-value.attack").textContent = String(
+    values.attack
+  );
+  card.querySelector(".stat-value.health").textContent = String(
+    Math.max(0, values.health)
+  );
 }
 
-function floatDamage(uid, amount) {
+function floatText(uid, text, kind) {
   const card = battleCards.get(uid);
   if (!card) return;
-  const floating = el("span", "damage-float", `-${amount}`);
+  const floating = el("span", `float-text ${kind}`, text);
   card.append(floating);
-  setTimeout(() => floating.remove(), 650);
+  setTimeout(() => floating.remove(), 700);
 }
 
 function flashClass(uid, className, duration = 260) {
@@ -1398,6 +1514,18 @@ function flashClass(uid, className, duration = 260) {
   if (!card) return;
   card.classList.add(className);
   setTimeout(() => card.classList.remove(className), duration);
+}
+
+function edgePoint(fromX, fromY, toX, toY, rect, inset) {
+  const dx = toX - fromX;
+  const dy = toY - fromY;
+  let t = 1;
+  if (dx > 0) t = Math.min(t, (rect.right - inset - fromX) / dx);
+  else if (dx < 0) t = Math.min(t, (rect.left + inset - fromX) / dx);
+  if (dy > 0) t = Math.min(t, (rect.bottom - inset - fromY) / dy);
+  else if (dy < 0) t = Math.min(t, (rect.top + inset - fromY) / dy);
+  t = Math.max(0, Math.min(1, t));
+  return [fromX + dx * t, fromY + dy * t];
 }
 
 function drawAttackArrow(actorUid, targetUid) {
@@ -1408,12 +1536,34 @@ function drawAttackArrow(actorUid, targetUid) {
   clearAttackVisuals();
   const token = ++attackVisualToken;
   const arenaRect = arena.getBoundingClientRect();
-  const actorRect = actor.getBoundingClientRect();
-  const targetRect = target.getBoundingClientRect();
-  const startX = actorRect.left - arenaRect.left + actorRect.width / 2;
-  const startY = actorRect.top - arenaRect.top + actorRect.height / 2;
-  const endX = targetRect.left - arenaRect.left + targetRect.width / 2;
-  const endY = targetRect.top - arenaRect.top + targetRect.height / 2;
+  const relative = (rect) => ({
+    left: rect.left - arenaRect.left,
+    right: rect.right - arenaRect.left,
+    top: rect.top - arenaRect.top,
+    bottom: rect.bottom - arenaRect.top
+  });
+  const actorRect = relative(actor.getBoundingClientRect());
+  const targetRect = relative(target.getBoundingClientRect());
+  const actorX = (actorRect.left + actorRect.right) / 2;
+  const actorY = (actorRect.top + actorRect.bottom) / 2;
+  const targetX = (targetRect.left + targetRect.right) / 2;
+  const targetY = (targetRect.top + targetRect.bottom) / 2;
+  const [startX, startY] = edgePoint(
+    actorX,
+    actorY,
+    targetX,
+    targetY,
+    actorRect,
+    3
+  );
+  const [endX, endY] = edgePoint(
+    targetX,
+    targetY,
+    actorX,
+    actorY,
+    targetRect,
+    8
+  );
   refs.battleLines.setAttribute(
     "viewBox",
     `0 0 ${Math.max(1, arenaRect.width)} ${Math.max(1, arenaRect.height)}`
@@ -1522,18 +1672,29 @@ function applyBattleEvent(event) {
       updateBattleCard(targetUid);
     }
     flashClass(targetUid, "hit", 250);
-    floatDamage(targetUid, damage);
+    floatText(targetUid, `-${damage}`, "damage");
   }
 
   if (event.type === "buff") {
     const targetUid = event.targetUids[0];
+    const gainedAttack = Number(event.values?.attack ?? 0);
+    const gainedHealth = Number(event.values?.health ?? 0);
     const stats = battleStats.get(targetUid);
     if (stats) {
-      stats.attack += Number(event.values?.attack ?? 0);
-      stats.health += Number(event.values?.health ?? 0);
+      stats.attack += gainedAttack;
+      stats.health += gainedHealth;
       updateBattleCard(targetUid);
     }
     flashClass(targetUid, "buffed", 380);
+    const gain =
+      gainedAttack && gainedHealth
+        ? `+${gainedAttack}/+${gainedHealth}`
+        : gainedAttack
+          ? `+${gainedAttack} 攻`
+          : gainedHealth
+            ? `+${gainedHealth} 命`
+            : "";
+    if (gain) floatText(targetUid, gain, "buff");
   }
 
   if (event.type === "faint") {
